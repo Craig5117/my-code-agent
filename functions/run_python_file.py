@@ -1,0 +1,37 @@
+import os
+import subprocess
+
+def run_python_file(working_directory, file_path, args=None):
+    try:
+        abs_path = os.path.abspath(working_directory)
+        target_file_path = os.path.normpath(os.path.join(abs_path, file_path))
+        if os.path.commonpath([abs_path, target_file_path]) != abs_path:
+            return f'Error: Cannot execute "{file_path}" as it is outside the permitted working directory'
+        
+        if os.path.isdir(target_file_path) or not os.path.isfile(target_file_path):
+            return f'Error: "{file_path}" does not exist or is not a regular file'
+        
+        if not target_file_path.endswith(".py"):
+            return f'Error: "{file_path}" is not a Python file'
+        
+        command = ["python", target_file_path]
+
+        if args is not None:
+            command.extend(args)
+
+        completed_proc = subprocess.run(args=command, cwd=abs_path, capture_output=True, text=True, timeout=30)
+        output_str = ""
+        if completed_proc.returncode > 0:
+            output_str += f"Process exited with code {completed_proc.returncode}"
+        if completed_proc.stdout is None and completed_proc.stderr is None:
+            output_str += "No output produced"
+        
+        if completed_proc.stdout != "":
+            output_str += f"STDOUT: {completed_proc.stdout}"
+        
+        if completed_proc.stderr != "":
+            output_str += f"STDERR: {completed_proc.stderr}"
+
+        return output_str
+    except Exception as e:
+        return f"Error: executing Python file: {e}"
