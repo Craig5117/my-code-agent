@@ -4,7 +4,7 @@ from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 from prompts import system_prompt
-from call_function import available_functions
+from call_function import available_functions, call_function
 
 load_dotenv()
 api_key = os.environ.get("GEMINI_API_KEY")
@@ -36,9 +36,21 @@ def main():
     print("Response:")
     if len(resp.function_calls) > 0:
         for call in resp.function_calls:
-            print(f"Calling function: {call.name}({call.args})")
+            function_call_result = call_function(function_call=call, verbose=args.verbose)
+        if not function_call_result.parts:
+            raise Exception('missing expected property "parts"')
+        if function_call_result.parts[0].function_response is None:
+            raise Exception('no response')
+        if function_call_result.parts[0].function_response.response is None:
+            raise Exception('function failed to return a response')
+    
+        function_results = [function_call_result.parts[0]]
+
+        if args.verbose:
+            print(f"-> {function_call_result.parts[0].function_response.response}")
     else:
         print(resp.text)
+        
 
 if __name__ == "__main__":
     main()
